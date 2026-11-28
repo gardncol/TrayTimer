@@ -3,6 +3,7 @@ package com.traytimer.ui.brushing
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,6 +43,7 @@ import androidx.lifecycle.lifecycleScope
 import com.traytimer.R
 import com.traytimer.core.Graph
 import com.traytimer.core.logic.Analytics
+import com.traytimer.alarm.AlarmRingingService
 import com.traytimer.core.notifications.Notifications
 import com.traytimer.liveupdates.LiveUpdateService
 import com.traytimer.reminders.AlarmScheduler
@@ -63,6 +65,15 @@ class BrushingActivity : ComponentActivity() {
     private val remainingMs = MutableStateFlow(TOTAL_MS)
     private val finished = MutableStateFlow(false)
 
+    /** True only when the 2 minutes actually completed (not cancelled/destroyed). */
+    private var completed = false
+    private var cancelling = false
+
+    // The patient's put-back choice before brushing started, restored on cancel.
+    private var savedPutBackAt = 0L
+    private var savedPutBackDecided = false
+    private var savedPutBackSessionStart = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -73,18 +84,37 @@ class BrushingActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // If an alarm is already ringing, brushing answers it. Re-alerts are suppressed
+        // while BRUSHING_UNTIL is in the future (see ReminderReceiver).
+        AlarmRingingService.stop(this)
+        Notifications.cancel(this, Notifications.NOTIF_PUT_BACK)
+
+        onBackPressedDispatcher.addCallback(this) {
+            if (completed) finish() else cancelBrushing()
+        }
+
         setContent {
             val ms by remainingMs.collectAsState()
             val done by finished.collectAsState()
             BrushingScreen(
                 remainingMs = ms,
                 finished = done,
-                onCancel = { finish() },
+                onCancel = { cancelBrushing() },
                 onDone = { finish() }
             )
         }
 
         lifecycleScope.launch {
+            // Remember the current reminder choice so cancelling can restore it.
+            val before = Graph.settingsStore.current()
+            savedPutBackAt = before.putBackAtEpoch
+            savedPutBackDecided = before.putBackDecided
+            savedPutBackSessionStart = before.putBackSessionStart
+            Graph.settingsStore.updateAwait { _, p ->
+                p[com.traytimer.data.prefs.Keys.BRUSHING_UNTIL] =
+                    System.currentTimeMillis() + TOTAL_MS + 5_000L
+            }
+
             // Brushing happens with the trays out. Start a break if one isn't running;
             // unlike the normal timer, no put-back reminder is scheduled here.
             if (Graph.timerRepository.getOpen() == null) {
@@ -98,8 +128,10 @@ class BrushingActivity : ComponentActivity() {
                 delay(100L)
             }
             // Two minutes are up: mark the trays back in.
+            completed = true
             Graph.timerRepository.stopOut()
             Graph.settingsStore.updateAwait { _, p ->
+                p[com.traytimer.data.prefs.Keys.BRUSHING_UNTIL] = 0L
                 p[com.traytimer.data.prefs.Keys.PUT_BACK_DECIDED] = false
                 p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = 0L
                 p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = 0L
@@ -114,6 +146,53 @@ class BrushingActivity : ComponentActivity() {
             Analytics.log("brushing_complete")
             finished.value = true
         }
+    }
+
+    /** Cancelling leaves the trays out; restore the reminder the patient had before. */
+    private fun cancelBrushing() {
+        if (completed || cancelling) return
+        cancelling = true
+        lifecycleScope.launch {
+            val now = System.currentTimeMillis()
+            val s = Graph.settingsStore.current()
+            val open = Graph.timerRepository.getOpen()
+            val sessionStart = open?.startEpoch ?: savedPutBackSessionStart
+            val restoredAt = when {
+                // The patient explicitly chose "No Reminder".
+                savedPutBackDecided && savedPutBackAt <= 0L -> 0L
+                savedPutBackAt > now -> savedPutBackAt
+                savedPutBackDecided -> now + 60_000L
+                else -> now + s.defaultTrayOffReminderMinutes * 60_000L
+            }
+            Graph.settingsStore.updateAwait { _, p ->
+                p[com.traytimer.data.prefs.Keys.BRUSHING_UNTIL] = 0L
+                p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = sessionStart
+                p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = restoredAt
+                p[com.traytimer.data.prefs.Keys.PUT_BACK_DECIDED] = true
+                p[com.traytimer.data.prefs.Keys.PUT_BACK_CYCLE_START] = 0L
+                p[com.traytimer.data.prefs.Keys.BREAK_TARGET_AT] = restoredAt
+            }
+            AlarmScheduler.rescheduleAll(this@BrushingActivity)
+            WidgetRefresher.pushAll(this@BrushingActivity)
+            LiveUpdateService.refresh(
+                this@BrushingActivity,
+                Graph.timerRepository.getOpen() == null
+            )
+            Analytics.log("brushing_cancelled")
+            finish()
+        }
+    }
+
+    override fun onDestroy() {
+        if (!completed) {
+            // Best-effort safety net: never leave alarms suppressed after a crash/kill.
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                Graph.settingsStore.updateAwait { _, p ->
+                    p[com.traytimer.data.prefs.Keys.BRUSHING_UNTIL] = 0L
+                }
+            }
+        }
+        super.onDestroy()
     }
 
     companion object {

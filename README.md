@@ -23,6 +23,7 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 - One-tap **trays out / trays in** toggle; ring is **blue while wearing** and **red while trays are out**.
 - **Undo**, edit, and delete time entries (with confirmation).
 - **Running timer adjustment:** tap *Adjust* while trays are out, choose 15/30/45/60/90 minutes or a custom duration, and the timer resets to that much **time remaining** — the original out time is preserved.
+- **Edit start** while trays are out to correct when you actually removed them; the running duration and any put-back reminder shift with it.
 - Put-back reminder choice when you take trays out (15/30/45/60 min, custom, or none).
 - **Brushing mode:** a 2-minute full-screen countdown that marks trays out when it starts and back in when it ends (cancelling leaves them out).
 
@@ -32,6 +33,7 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 - Early / late / backward tray-change detection with confirmations.
 - Exact switch timestamps: wear time for a new aligner starts when you actually change trays, not at midnight.
 - The **active aligner only advances when you log a switch** — planned dates never auto-activate the next tray.
+- Tap the **tray number** on the Timer page (it has a chevron) to open the aligner-switch prompt at any time.
 - **Log aligner switch** flow: choose the date, time and aligner; the previous aligner's end and the new aligner's start are recorded together and shown in the calendar day detail.
 - Set the current aligner back to a previous one directly from the treatment plan (no rebuild needed).
 - Rebuild with a custom current-aligner start date and a recurring **future switch weekday** (e.g. switched Monday, but keep changing on Tuesdays).
@@ -43,6 +45,8 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 ### Calendar
 - Month heat map of goal attainment.
 - **Tap a day** to view that day's out/in events, appointments, and note.
+- Tap a past out/in event, appointment, or day note to **edit it** from the day detail.
+- An appointment added from a day detail defaults to **that day**, not today.
 - **+** to add: out/in event (with date, out time, in time), day note, orthodontic appointment (with 1 day / 1 hour / X hours / X minutes-before reminders), or an aligner switch.
 - Distinct aligner badges (`T32`) on tray-change days.
 
@@ -62,6 +66,7 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 - **Full-screen wearing alarm** over the lock screen with a ringing foreground service; it also takes over while another app is open once you grant **Display over other apps**.
 - The alarm screen shows a badge when it is your aligner change day (or when the change is overdue).
 - Mute a ringing alarm with the on-screen **Mute** button or the volume-down key; the full-screen reminder stays visible.
+- Put-back re-alerts are **suppressed while Brushing mode is active**; cancelling brushing restores the reminder you had chosen.
 - Reminder notification actions: **Start wearing**, **Add 5 min**, **Add 10 min**.
 - Re-alerts every **5 minutes for the first 30 minutes**, then every **15 minutes** until answered.
 - Configurable **full-screen alarm** (or notification-only) and a selectable **alarm sound**.
@@ -130,7 +135,7 @@ Or copy the APK to a device, allow "install unknown apps" for the file manager/b
 | standard | `com.traytimer` | TrayTimer |
 | dev | `com.traytimer.dev` | TrayTimer Dev |
 
-Version: `1.0.8` (`versionCode 9`), min SDK 26, target/compile SDK 35.
+Version: `1.0.9` (`versionCode 10`), min SDK 26, target/compile SDK 35.
 
 ---
 

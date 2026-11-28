@@ -29,7 +29,7 @@ object Routes {
     const val DAY = "day/{epochDay}"
     const val ADD_EVENT = "add-event/{epochDay}"
     const val ADD_NOTE = "add-note/{epochDay}"
-    const val APPOINTMENT = "appointment/{id}"
+    const val APPOINTMENT = "appointment/{id}?day={day}"
     const val LOG_SWITCH = "log-switch/{epochDay}"
     const val TREATMENT = "treatment"
     const val SETTINGS = "settings"

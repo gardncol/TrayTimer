@@ -76,8 +76,10 @@ import com.traytimer.ui.theme.TimerInBlue
 import com.traytimer.ui.theme.TimerOutRed
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TimerScreen(
     vm: MainViewModel,
@@ -93,6 +95,7 @@ fun TimerScreen(
     var editMode by remember { mutableStateOf(false) }
     var editingSession by remember { mutableStateOf<OutSession?>(null) }
     var showAdjustTimer by remember { mutableStateOf(false) }
+    var editingOutStart by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
     var deletingSession by remember { mutableStateOf<OutSession?>(null) }
     var showReminderPrompt by remember { mutableStateOf(false) }
@@ -113,10 +116,29 @@ fun TimerScreen(
             // ---- Header (FR-TMR-10) ----
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        timerState.currentTray?.let { "Tray ${it.label}" } ?: "No plan",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable {
+                            if (timerState.currentTray != null) {
+                                navController.navigate(
+                                    "log-switch/${LocalDate.now(zone).toEpochDay()}"
+                                )
+                            } else {
+                                navController.navigate(Routes.TREATMENT)
+                            }
+                        }
+                    ) {
+                        Text(
+                            timerState.currentTray?.let { "Tray ${it.label}" } ?: "No plan",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = "Log aligner change",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         "${timerState.daysLeftInTray} days left in tray",
                         style = MaterialTheme.typography.bodyMedium,
@@ -192,6 +214,9 @@ fun TimerScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
+                                TextButton(onClick = { editingOutStart = true }) {
+                                    Text("Edit start")
+                                }
                                 TextButton(onClick = { showAdjustTimer = true }) { Text("Adjust") }
                             }
                         }
@@ -390,6 +415,58 @@ fun TimerScreen(
             },
             onCancel = { editingSession = null }
         )
+    }
+
+    if (editingOutStart) {
+        val open = timerState.openSession
+        if (open == null) {
+            editingOutStart = false
+        } else {
+            val startDate = Instant.ofEpochMilli(open.startEpoch).atZone(zone).toLocalDate()
+            val startTime = Instant.ofEpochMilli(open.startEpoch).atZone(zone).toLocalTime()
+            val state = rememberTimePickerState(startTime.hour, startTime.minute, is24Hour = true)
+            var outStartError by remember { mutableStateOf<String?>(null) }
+            AlertDialog(
+                onDismissRequest = { editingOutStart = false },
+                title = { Text("Adjust out time") },
+                text = {
+                    Column {
+                        Text(
+                            "When did you take your trays out? The running timer and any " +
+                                "reminder will shift with this time.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        TimePicker(state = state)
+                        outStartError?.let {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                it,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val newStart = startDate.atTime(state.hour, state.minute)
+                            .atZone(zone).toInstant().toEpochMilli()
+                        if (newStart > System.currentTimeMillis()) {
+                            outStartError = "Out time can't be in the future"
+                        } else {
+                            vm.updateSession(open.copy(startEpoch = newStart))
+                            Analytics.log("out_start_adjusted")
+                            editingOutStart = false
+                        }
+                    }) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingOutStart = false }) { Text("Cancel") }
+                }
+            )
+        }
     }
 
     if (showAdjustTimer) {
@@ -622,69 +699,6 @@ private fun PutBackReminderPrompt(onChoose: (Int?) -> Unit) {
         },
         confirmButton = {},
         dismissButton = {}
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EditSessionDialog(
-    session: OutSession,
-    zone: ZoneId,
-    onSave: (OutSession) -> Unit,
-    onCancel: () -> Unit
-) {
-    val now = System.currentTimeMillis()
-    val startDate = Instant.ofEpochMilli(session.startEpoch).atZone(zone).toLocalDate()
-    val endDate = Instant.ofEpochMilli(session.endEpoch ?: now).atZone(zone).toLocalDate()
-    val startTime = Instant.ofEpochMilli(session.startEpoch).atZone(zone).toLocalTime()
-    val endTime = Instant.ofEpochMilli(session.endEpoch ?: now).atZone(zone).toLocalTime()
-
-    val startState = rememberTimePickerState(startTime.hour, startTime.minute, is24Hour = true)
-    val endState = rememberTimePickerState(endTime.hour, endTime.minute, is24Hour = true)
-
-    var editStart by remember { mutableStateOf(false) }
-    var editEnd by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text("Adjust time entry") },
-        text = {
-            Column {
-                Text(
-                    "Adjust the out and in times for this entry.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = { editStart = true; editEnd = false }) {
-                    Text("Out time: %02d:%02d".format(startState.hour, startState.minute))
-                }
-                if (editStart) TimePicker(state = startState)
-                TextButton(onClick = { editEnd = true; editStart = false }) {
-                    Text("In time: %02d:%02d".format(endState.hour, endState.minute))
-                }
-                if (editEnd) TimePicker(state = endState)
-                error?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val newStart = startDate.atTime(startState.hour, startState.minute)
-                    .atZone(zone).toInstant().toEpochMilli()
-                val newEnd = endDate.atTime(endState.hour, endState.minute)
-                    .atZone(zone).toInstant().toEpochMilli()
-                when {
-                    newEnd <= newStart -> error = "In time must be after out time"
-                    newEnd > now -> error = "In time can't be in the future"
-                    else -> onSave(session.copy(startEpoch = newStart, endEpoch = newEnd))
-                }
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } }
     )
 }
 

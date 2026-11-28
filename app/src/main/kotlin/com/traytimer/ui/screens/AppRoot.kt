@@ -119,7 +119,12 @@ fun AppRoot() {
         }
         composable(Routes.APPOINTMENT) { entry ->
             val id = entry.arguments?.getString("id")?.toLongOrNull() ?: -1L
-            AppointmentEditorScreen(appointmentId = id, onBack = { navController.popBackStack() })
+            val day = entry.arguments?.getString("day")?.toLongOrNull() ?: -1L
+            AppointmentEditorScreen(
+                appointmentId = id,
+                initialEpochDay = day,
+                onBack = { navController.popBackStack() }
+            )
         }
         composable(Routes.LOG_SWITCH) { entry ->
             val epochDay = entry.arguments?.getString("epochDay")?.toLongOrNull()

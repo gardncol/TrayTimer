@@ -42,6 +42,12 @@ class ReminderReceiver : BroadcastReceiver() {
         val now = System.currentTimeMillis()
         when (intent.action) {
             AlarmScheduler.ACTION_PUT_BACK -> {
+                if (now < settings.brushingUntil) {
+                    // Brushing mode marks the trays back in when it ends; don't ring or
+                    // re-alert the patient during those two minutes.
+                    Analytics.log("reminder_put_back_suppressed_brushing")
+                    return
+                }
                 val open = Graph.timerRepository.getOpen() ?: return
                 // Re-notify on a cadence until the patient responds: 5 min for the
                 // first half hour, then every 15 min.

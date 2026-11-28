@@ -209,7 +209,7 @@ fun CalendarScreen(vm: MainViewModel, modifier: Modifier, navController: NavHost
                     }) { Text("Log aligner switch") }
                     TextButton(onClick = {
                         quickMenu = false
-                        navController.navigate("appointment/-1")
+                        navController.navigate("appointment/-1?day=${LocalDate.now(zone).toEpochDay()}")
                     }) { Text("Orthodontic appointment") }
                     TextButton(onClick = {
                         quickMenu = false
@@ -315,6 +315,7 @@ private fun DayCell(
 @Composable
 fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostController) {
     val zone = ZoneId.systemDefault()
+    val vm: MainViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val day = LocalDate.ofEpochDay(epochDay)
     val sessions by Graph.timerRepository.observeSessions().collectAsState(initial = emptyList())
     val appointments by Graph.appointmentRepository.observeAppointments().collectAsState(initial = emptyList())
@@ -322,6 +323,7 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
     val settings by Graph.settingsStore.settings.collectAsState(initial = null)
     var note by remember { mutableStateOf<String?>(null) }
     var showAddMenu by remember { mutableStateOf(false) }
+    var editingSession by remember { mutableStateOf<com.traytimer.data.db.OutSession?>(null) }
 
     LaunchedEffect(epochDay) {
         note = Graph.appointmentRepository.noteForDay(epochDay)?.note
@@ -376,13 +378,19 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
             daySessions.forEach { session ->
                 val startText = clock(session.startEpoch, zone)
                 val endText = session.endEpoch?.let { clock(it, zone) } ?: "now"
-                Column(Modifier.padding(vertical = 4.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { editingSession = session }
+                        .padding(vertical = 6.dp)
+                ) {
                     Text("Out $startText  →  In $endText", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (session.endEpoch == null) "Currently out"
-                        else DayMath.formatHm(session.endEpoch - session.startEpoch),
+                        (if (session.endEpoch == null) "Currently out · "
+                        else DayMath.formatHm(session.endEpoch - session.startEpoch) + " · ") +
+                            "tap to edit",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
                     )
                 }
             }
@@ -399,12 +407,17 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
                 )
             }
             dayAppointments.forEach { appointment ->
-                Column(Modifier.padding(vertical = 4.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { navController.navigate("appointment/${appointment.id}") }
+                        .padding(vertical = 6.dp)
+                ) {
                     Text(appointment.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        clock(appointment.startEpoch, zone),
+                        clock(appointment.startEpoch, zone) + " · tap to edit",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
                     )
                 }
             }
@@ -441,8 +454,12 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
 
         note?.let { text ->
             Spacer(Modifier.height(12.dp))
-            SectionCard {
-                Text("Day note", style = MaterialTheme.typography.titleMedium)
+            SectionCard(
+                modifier = Modifier.clickable {
+                    navController.navigate("add-note/${day.toEpochDay()}")
+                }
+            ) {
+                Text("Day note · tap to edit", style = MaterialTheme.typography.titleMedium)
                 Text(text, style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -465,6 +482,22 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
         )
     }
 
+    editingSession?.let { session ->
+        EditSessionDialog(
+            session = session,
+            zone = zone,
+            onSave = { updated ->
+                editingSession = null
+                vm.updateSession(updated)
+            },
+            onDelete = {
+                editingSession = null
+                vm.deleteSession(session)
+            },
+            onCancel = { editingSession = null }
+        )
+    }
+
     if (showAddMenu) {
         AlertDialog(
             onDismissRequest = { showAddMenu = false },
@@ -481,7 +514,7 @@ fun DayEventsScreen(epochDay: Long, onBack: () -> Unit, navController: NavHostCo
                     }) { Text("Day note") }
                     TextButton(onClick = {
                         showAddMenu = false
-                        navController.navigate("appointment/-1")
+                        navController.navigate("appointment/-1?day=${day.toEpochDay()}")
                     }) { Text("Orthodontic appointment") }
                     TextButton(onClick = {
                         showAddMenu = false
@@ -756,13 +789,21 @@ private fun clock(epoch: Long, zone: ZoneId): String {
 /** Appointment editor (FR-CAL-05): title, date, time, reminder offsets. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppointmentEditorScreen(appointmentId: Long, onBack: () -> Unit) {
+fun AppointmentEditorScreen(
+    appointmentId: Long,
+    initialEpochDay: Long = -1L,
+    onBack: () -> Unit
+) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     var loaded by remember { mutableStateOf<Appointment?>(null) }
     var title by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LocalDate.now()) }
+    var date by remember {
+        mutableStateOf(
+            if (initialEpochDay >= 0) LocalDate.ofEpochDay(initialEpochDay) else LocalDate.now()
+        )
+    }
     var hour by remember { mutableStateOf(10) }
     var minute by remember { mutableStateOf(0) }
     var remindDayBefore by remember { mutableStateOf(false) }

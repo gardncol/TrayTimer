@@ -206,9 +206,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             val delta = session.startEpoch - previous.startEpoch
                             p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = session.startEpoch
                             if (st.putBackAtEpoch > 0) {
-                                p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] =
-                                    (st.putBackAtEpoch + delta)
-                                        .coerceAtLeast(System.currentTimeMillis() + 60_000L)
+                                val adjusted = (st.putBackAtEpoch + delta)
+                                    .coerceAtLeast(System.currentTimeMillis() + 60_000L)
+                                p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = adjusted
+                                // Keep the on-screen countdown in sync with the reminder.
+                                p[com.traytimer.data.prefs.Keys.BREAK_TARGET_AT] = adjusted
                             }
                         }
                     }

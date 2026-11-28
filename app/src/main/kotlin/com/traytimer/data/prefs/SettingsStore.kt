@@ -88,7 +88,9 @@ data class AppSettings(
     /** "Remind me later" for the tray change popover (next alarm trigger). */
     val trayChangeSnoozeAt: Long = 0L,
     /** orderIndex of the tray that triggered the pending change reminder. */
-    val trayChangeDueFor: Int = -1
+    val trayChangeDueFor: Int = -1,
+    /** While `now < brushingUntil`, put-back re-alerts are suppressed. */
+    val brushingUntil: Long = 0L
 )
 
 object Keys {
@@ -143,6 +145,7 @@ object Keys {
     val TRAY_CHANGE_DUE_AT = longPreferencesKey("tray_change_due_at")
     val TRAY_CHANGE_SNOOZE_AT = longPreferencesKey("tray_change_snooze_at")
     val TRAY_CHANGE_DUE_FOR = intPreferencesKey("tray_change_due_for")
+    val BRUSHING_UNTIL = longPreferencesKey("brushing_until")
 }
 
 class SettingsStore(private val context: Context) {
@@ -224,7 +227,8 @@ class SettingsStore(private val context: Context) {
             breakTargetAtEpoch = get(Keys.BREAK_TARGET_AT) ?: d.breakTargetAtEpoch,
             trayChangeDueAt = get(Keys.TRAY_CHANGE_DUE_AT) ?: d.trayChangeDueAt,
             trayChangeSnoozeAt = get(Keys.TRAY_CHANGE_SNOOZE_AT) ?: d.trayChangeSnoozeAt,
-            trayChangeDueFor = get(Keys.TRAY_CHANGE_DUE_FOR) ?: d.trayChangeDueFor
+            trayChangeDueFor = get(Keys.TRAY_CHANGE_DUE_FOR) ?: d.trayChangeDueFor,
+            brushingUntil = get(Keys.BRUSHING_UNTIL) ?: d.brushingUntil
         )
     }
 }
