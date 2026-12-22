@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.NFC" />
 
     <!-- Notifications & reminders -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -32,6 +33,7 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" tools:ignore="ProtectedPermissions" />
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <application
         android:name=".TrayTimerApp"
@@ -89,6 +91,34 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.TrayTimer.Alarm" />
+
+        <!-- ============ NFC tag toggle (background tag scans) ============ -->
+        <activity
+            android:name=".nfc.NfcToggleActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.TrayTimer.Nfc">
+            <intent-filter>
+                <action android:name="android.nfc.action.TECH_DISCOVERED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.action.TECH_DISCOVERED"
+                android:resource="@xml/nfc_tech_filter" />
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- ============ Widget toggle (starts timer + asks for reminder) ============ -->
+        <activity
+            android:name=".widgets.WidgetToggleActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.TrayTimer.Dialog" />
 
         <!-- ============ Foreground services ============ -->
         <!-- Rings while a full-screen wearing reminder is active (FR-REM-07) -->

@@ -148,6 +148,7 @@ fun AppRoot() {
         composable(Routes.SETTINGS_LIVE) { LiveUpdatesSettingsScreen(navController) }
         composable(Routes.SETTINGS_WIDGETS) { WidgetsSettingsScreen(navController) }
         composable(Routes.SETTINGS_TILE) { TileSettingsScreen(navController) }
+        composable(Routes.SETTINGS_NFC) { NfcSettingsScreen(navController) }
         composable(Routes.SETTINGS_VOICE) { VoiceSettingsScreen(navController) }
         composable(Routes.SETTINGS_PHOTOS) { PhotoSettingsScreen(navController) }
         composable(Routes.SETTINGS_APPEARANCE) { AppearanceSettingsScreen(navController) }
@@ -169,6 +170,7 @@ fun AppRoot() {
     // Re-derive alarms whenever the app returns to the foreground surface
     LaunchedEffect(Unit) {
         AlarmScheduler.rescheduleAll(context)
+        com.traytimer.widgets.WidgetRefresher.pushAll(context)
     }
 }
 

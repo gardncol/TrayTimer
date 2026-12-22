@@ -31,11 +31,11 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <TextView
+        <Chronometer
             android:id="@+id/txt_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0h 00m"
+            android:text="0:00"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold" />

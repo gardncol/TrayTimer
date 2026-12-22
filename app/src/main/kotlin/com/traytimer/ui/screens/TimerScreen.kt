@@ -475,17 +475,31 @@ fun TimerScreen(
                 showAdjustTimer = false
                 scope.launch {
                     val open = Graph.timerRepository.getOpen() ?: return@launch
-                    val at = System.currentTimeMillis() + minutes * 60_000L
-                    Graph.settingsStore.updateAwait { st, p ->
-                        p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = open.startEpoch
-                        p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = at
-                        p[com.traytimer.data.prefs.Keys.PUT_BACK_DECIDED] = true
-                        p[com.traytimer.data.prefs.Keys.PUT_BACK_CYCLE_START] = 0L
-                        p[com.traytimer.data.prefs.Keys.BREAK_TARGET_AT] = at
+                    if (minutes == null) {
+                        Graph.settingsStore.updateAwait { st, p ->
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = open.startEpoch
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = 0L
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_DECIDED] = true
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_CYCLE_START] = 0L
+                            p[com.traytimer.data.prefs.Keys.BREAK_TARGET_AT] = 0L
+                        }
+                        AlarmScheduler.cancelPutBack(Graph.appContext)
+                        Notifications.cancel(Graph.appContext, Notifications.NOTIF_PUT_BACK)
+                        runCatching { com.traytimer.alarm.AlarmRingingService.stop(Graph.appContext) }
+                        Analytics.log("timer_adjusted_no_reminder")
+                    } else {
+                        val at = System.currentTimeMillis() + minutes * 60_000L
+                        Graph.settingsStore.updateAwait { st, p ->
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_SESSION_START] = open.startEpoch
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_AT] = at
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_DECIDED] = true
+                            p[com.traytimer.data.prefs.Keys.PUT_BACK_CYCLE_START] = 0L
+                            p[com.traytimer.data.prefs.Keys.BREAK_TARGET_AT] = at
+                        }
+                        AlarmScheduler.schedulePutBack(Graph.appContext, at)
+                        Notifications.cancel(Graph.appContext, Notifications.NOTIF_PUT_BACK)
+                        Analytics.log("timer_adjusted", mapOf("minutes" to minutes))
                     }
-                    AlarmScheduler.schedulePutBack(Graph.appContext, at)
-                    Notifications.cancel(Graph.appContext, Notifications.NOTIF_PUT_BACK)
-                    Analytics.log("timer_adjusted", mapOf("minutes" to minutes))
                 }
             },
             onCancel = { showAdjustTimer = false }
@@ -668,7 +682,7 @@ private fun GoalDialog(goalHours: Int, onSet: (Int) -> Unit, onDismiss: () -> Un
 }
 
 @Composable
-private fun PutBackReminderPrompt(onChoose: (Int?) -> Unit) {
+internal fun PutBackReminderPrompt(onChoose: (Int?) -> Unit) {
     AlertDialog(
         onDismissRequest = { onChoose(null) },
         title = { Text("Put your aligners back in a reminder?") },
@@ -705,7 +719,7 @@ private fun PutBackReminderPrompt(onChoose: (Int?) -> Unit) {
 /** Prompts for a new remaining duration for the running trays-out timer. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun AdjustTimerDialog(onSet: (Int) -> Unit, onCancel: () -> Unit) {
+private fun AdjustTimerDialog(onSet: (Int?) -> Unit, onCancel: () -> Unit) {
     var customText by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onCancel,
@@ -742,6 +756,10 @@ private fun AdjustTimerDialog(onSet: (Int) -> Unit, onCancel: () -> Unit) {
                     enabled = (customText.toIntOrNull() ?: 0) > 0,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Set custom timer") }
+                TextButton(
+                    onClick = { onSet(null) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("No reminder") }
             }
         },
         confirmButton = {},

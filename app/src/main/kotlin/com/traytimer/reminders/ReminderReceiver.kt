@@ -189,11 +189,8 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             AlarmScheduler.ACTION_TOGGLE -> {
-                val nowWearing = Graph.timerRepository.toggle()
-                LiveUpdateService.refresh(context, nowWearing)
-                WidgetRefresher.pushAll(context)
-                AlarmScheduler.rescheduleAll(context)
-                Analytics.log("timer_toggled_from_notification", mapOf("wearing" to nowWearing))
+                val outNow = com.traytimer.core.TimerActions.toggle(context, "notification", fromBackground = true)
+                Analytics.log("timer_toggled_from_notification", mapOf("wearing" to !outNow))
             }
 
             AlarmScheduler.ACTION_CHANGE_TRAY_CONFIRM -> {

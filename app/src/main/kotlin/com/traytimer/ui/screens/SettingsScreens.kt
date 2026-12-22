@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
@@ -78,6 +79,7 @@ fun SettingsHubScreen(navController: NavHostController) {
         "Live Updates" to Icons.Default.Tune to Routes.SETTINGS_LIVE,
         "Widgets" to Icons.Default.Tune to Routes.SETTINGS_WIDGETS,
         "Quick Settings" to Icons.Default.Tune to Routes.SETTINGS_TILE,
+        "NFC" to Icons.Default.Nfc to Routes.SETTINGS_NFC,
         "Voice commands" to Icons.Default.Timer to Routes.SETTINGS_VOICE,
         "Photos" to Icons.Default.CameraAlt to Routes.SETTINGS_PHOTOS,
         "Appearance" to Icons.Default.Palette to Routes.SETTINGS_APPEARANCE,

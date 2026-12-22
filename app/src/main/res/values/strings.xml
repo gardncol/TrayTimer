@@ -11,6 +11,7 @@
     <string name="wd_toggle">Start or pause the timer</string>
     <string name="wd_status">Wearing status</string>
     <string name="wd_wearing">Wearing</string>
+    <string name="wd_wearing_left">Wearing · left to goal</string>
     <string name="wd_not_wearing">Trays out</string>
     <string name="wd_tray_default">Tray 1</string>
     <string name="wd_tray">Tray %1$s · %2$d days left</string>

@@ -22,7 +22,7 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 - Daily **In time / Out time** with a ring chart and a configurable daily wear goal.
 - One-tap **trays out / trays in** toggle; ring is **blue while wearing** and **red while trays are out**.
 - **Undo**, edit, and delete time entries (with confirmation).
-- **Running timer adjustment:** tap *Adjust* while trays are out, choose 15/30/45/60/90 minutes or a custom duration, and the timer resets to that much **time remaining** — the original out time is preserved.
+- **Running timer adjustment:** tap *Adjust* while trays are out, choose 15/30/45/60/90 minutes, a custom duration, or **No reminder**, and the timer resets to that much **time remaining** — the original out time is preserved.
 - **Edit start** while trays are out to correct when you actually removed them; the running duration and any put-back reminder shift with it.
 - Put-back reminder choice when you take trays out (15/30/45/60 min, custom, or none).
 - **Brushing mode:** a 2-minute full-screen countdown that marks trays out when it starts and back in when it ends (cancelling leaves them out).
@@ -76,10 +76,11 @@ A clear-aligner wear-time tracker for Android: log when your trays are out, get 
 
 ### Android surfaces
 - **Live Updates**: persistent progress notification via a special-use foreground service.
-- Home-screen widgets: 1×1 status and resizable 4×1 timer with start/pause and change-tray actions.
+- Home-screen widgets: 1×1 status and resizable 4×1 timer with start/pause and change-tray actions. Both change colour between trays in and trays out, the 4×1 timer ticks live, and tapping to start trays out pops up the put-back reminder prompt.
+- **NFC tags:** tap your phone to an NFC tag to toggle trays in or out (configurable in *Settings → NFC*).
 - **Quick Settings tile** to toggle the timer.
 - Deep links (`traytimer://app.traytimer.com/...`), app shortcuts, and voice-command phrases for Assistant/Gemini.
-- In-app settings hub (timer, reminders, notifications, calendar, live updates, widgets, tile, watch placeholder, voice, photos, appearance, time & locale, privacy, about).
+- In-app settings hub (timer, reminders, notifications, calendar, live updates, widgets, tile, NFC, voice, photos, appearance, time & locale, privacy, about).
 - Onboarding wizard with treatment setup, goal affirmations, and reminder setup.
 
 ---
@@ -135,7 +136,7 @@ Or copy the APK to a device, allow "install unknown apps" for the file manager/b
 | standard | `com.traytimer` | TrayTimer |
 | dev | `com.traytimer.dev` | TrayTimer Dev |
 
-Version: `1.0.9` (`versionCode 10`), min SDK 26, target/compile SDK 35.
+Version: `1.0.10` (`versionCode 11`), min SDK 26, target/compile SDK 35.
 
 ---
 
@@ -162,6 +163,7 @@ app/src/main/kotlin/com/traytimer/
 ├── reminders/                      # exact alarms, receivers, boot/time-change recovery
 ├── liveupdates/                    # persistent timer notification (FGS)
 ├── widgets/                        # small + medium app widgets
+├── nfc/                            # NFC tag toggle support
 ├── tile/                           # Quick Settings tile
 └── ui/                             # Compose theme, navigation, screens
 ```
@@ -173,6 +175,7 @@ State is derived from timestamped out-sessions; the timer, calendar, stats and r
 ## Permissions
 
 - `CAMERA` — Teethies capture.
+- `NFC` — scan an NFC tag to toggle trays in or out (optional hardware; app works without it).
 - `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, `VIBRATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` — reminders and alarms.
 - `SYSTEM_ALERT_WINDOW` — optional special access ("Display over other apps") so a full-screen alarm can appear while the screen is on and another app is in front.
 - `FOREGROUND_SERVICE*` — full-screen ringing and Live Updates.

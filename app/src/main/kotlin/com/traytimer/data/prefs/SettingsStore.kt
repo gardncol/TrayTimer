@@ -50,6 +50,8 @@ data class AppSettings(
     // Surfaces
     val liveUpdatesEnabled: Boolean = false,
     val autoAdjustEnabled: Boolean = false,
+    /** Tapping an NFC tag toggles trays out/in. */
+    val nfcToggleEnabled: Boolean = true,
     // Photos
     val mirroredSelfie: Boolean = false,
     val saveToLibrary: Boolean = false,
@@ -120,6 +122,7 @@ object Keys {
     val SELFIE_SNOOZE = intPreferencesKey("selfie_snooze_seconds")
     val LIVE_UPDATES = booleanPreferencesKey("live_updates_enabled")
     val AUTO_ADJUST = booleanPreferencesKey("auto_adjust_enabled")
+    val NFC_TOGGLE_ENABLED = booleanPreferencesKey("nfc_toggle_enabled")
     val MIRRORED_SELFIE = booleanPreferencesKey("mirrored_selfie")
     val SAVE_TO_LIBRARY = booleanPreferencesKey("save_to_library")
     val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -203,6 +206,7 @@ class SettingsStore(private val context: Context) {
             selfieSnoozeSeconds = get(Keys.SELFIE_SNOOZE) ?: d.selfieSnoozeSeconds,
             liveUpdatesEnabled = get(Keys.LIVE_UPDATES) ?: d.liveUpdatesEnabled,
             autoAdjustEnabled = get(Keys.AUTO_ADJUST) ?: d.autoAdjustEnabled,
+            nfcToggleEnabled = get(Keys.NFC_TOGGLE_ENABLED) ?: d.nfcToggleEnabled,
             mirroredSelfie = get(Keys.MIRRORED_SELFIE) ?: d.mirroredSelfie,
             saveToLibrary = get(Keys.SAVE_TO_LIBRARY) ?: d.saveToLibrary,
             themeMode = get(Keys.THEME_MODE) ?: d.themeMode,

@@ -77,6 +77,8 @@ fun LiveUpdatesSettingsScreen(navController: NavHostController) {
 /** FR-SET-07 + FR-WID-*. */
 @Composable
 fun WidgetsSettingsScreen(navController: NavHostController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val settings by Graph.settingsStore.settings.collectAsState(initial = null)
     val s = settings ?: return
     SettingsSubScreenScaffold("Widgets", navController) {
@@ -95,10 +97,13 @@ fun WidgetsSettingsScreen(navController: NavHostController) {
         )
         Spacer(Modifier.height(8.dp))
         SettingRow("Show time left to goal", checked = s.showTimeLeft) {
-            Graph.settingsStore.update { st, p -> p[Keys.SHOW_TIME_LEFT] = it }
+            scope.launch {
+                Graph.settingsStore.updateAwait { st, p -> p[Keys.SHOW_TIME_LEFT] = it }
+                com.traytimer.widgets.WidgetRefresher.pushAll(context)
+            }
         }
         Text(
-            "Widgets refresh every 30 minutes and instantly on every timer change (push refresh).",
+            "The medium widget's timer ticks live on your home screen; state changes refresh widgets instantly.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
@@ -136,6 +141,61 @@ fun TileSettingsScreen(navController: NavHostController) {
                 label = { Text("Open tile settings") }
             )
         }
+    }
+}
+
+/** NFC tag toggling: tap a tag to mark trays out or back in. */
+@Composable
+fun NfcSettingsScreen(navController: NavHostController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings by Graph.settingsStore.settings.collectAsState(initial = null)
+    val s = settings ?: return
+    val adapter = androidx.compose.runtime.remember(context) {
+        context.getSystemService(android.content.Context.NFC_SERVICE) as? android.nfc.NfcAdapter
+    }
+    SettingsSubScreenScaffold("NFC", navController) {
+        Text(
+            "Tap your phone to an NFC tag to toggle your trays in or out. When the app is open, " +
+                "any NFC tag works right away; from the home screen, tapping a tag toggles the timer too.",
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Spacer(Modifier.height(12.dp))
+        when {
+            adapter == null -> Text(
+                "This device doesn't have NFC hardware.",
+                color = MaterialTheme.colorScheme.error
+            )
+            !adapter.isEnabled -> {
+                Text(
+                    "NFC is turned off in system settings.",
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_NFC_SETTINGS))
+                    }
+                }) { Text("Open NFC settings") }
+            }
+            else -> Text(
+                "NFC is on.",
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        SettingRow(
+            "Toggle trays with NFC",
+            "Tapping a tag marks trays out (starting the timer) or back in.",
+            s.nfcToggleEnabled
+        ) { enabled ->
+            Graph.settingsStore.update { st, p -> p[Keys.NFC_TOGGLE_ENABLED] = enabled }
+        }
+        Text(
+            "Starting the timer from a tag uses your default trays-out reminder. " +
+                "The tag toggles whatever the current state is: trays in become trays out, and trays out become trays in.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+        )
     }
 }
 

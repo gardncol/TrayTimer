@@ -27,10 +27,10 @@ class TimerTileService : TileService() {
     override fun onClick() {
         scope.launch {
             try {
-                val wearing = Graph.timerRepository.toggle()
-                Analytics.log("timer_toggled_from_tile", mapOf("wearing" to wearing))
-                AlarmScheduler.rescheduleAll(applicationContext)
-                WidgetRefresher.pushAll(applicationContext)
+                val outNow = com.traytimer.core.TimerActions.toggle(
+                    applicationContext, "tile", fromBackground = true
+                )
+                Analytics.log("timer_toggled_from_tile", mapOf("wearing" to !outNow))
                 refreshTile()
             } finally {
             }
